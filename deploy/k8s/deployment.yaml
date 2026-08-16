@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: python-mcp-rag-server
+  namespace: mcp-rag
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: python-mcp-rag-server
+  template:
+    metadata:
+      labels:
+        app: python-mcp-rag-server
+    spec:
+      containers:
+        - name: server
+          image: REPLACE_WITH_IMAGE
+          ports:
+            - containerPort: 8000
+          env:
+            - name: MCP_HOST
+              value: "0.0.0.0"
+            - name: MCP_PORT
+              value: "8000"
+            - name: RAG_DOCS_DIR
+              value: "/app/data/documents"
+            - name: RAG_STORE_DIR
+              value: "/app/data/vector_store"
+          volumeMounts:
+            - name: rag-store
+              mountPath: /app/data/vector_store
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "1Gi"
+            limits:
+              cpu: "2"
+              memory: "4Gi"
+          readinessProbe:
+            tcpSocket:
+              port: 8000
+            initialDelaySeconds: 20
+            periodSeconds: 10
+      volumes:
+        - name: rag-store
+          persistentVolumeClaim:
+            claimName: mcp-rag-store
